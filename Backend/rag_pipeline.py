@@ -2,17 +2,21 @@ from __future__ import annotations
 
 import json
 import os
+import numpy as np
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List
 
-import numpy as np
+from langchain_community.vectorstores import Chroma
+from langchain_google_genai import ChatGoogleGenerativeAI
+
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 _embedding = None
+_amazon_db = None
 _youtube_db = None
 _specs_db = None
 _llm = None
@@ -44,21 +48,19 @@ def build_search_query(chat: Dict[str, Any]) -> str:
 
 
 def retrieve_products(query: str, k: int = 10):
+    amazon_docs = _get_amazon_db().similarity_search(query, k=k)
     youtube_docs = _get_youtube_db().similarity_search(query, k=k)
     spec_docs = _get_specs_db().similarity_search(query, k=k)
-    return youtube_docs, spec_docs
+    return amazon_docs, youtube_docs, spec_docs
 
 
-def group_by_product(youtube_docs, specs_docs):
+def group_by_product(amazon_docs, youtube_docs, specs_docs):
     grouped = defaultdict(list)
 
-    for doc in youtube_docs:
-        product = doc.metadata.get("product", "Unknown Product")
-        grouped[product].append(doc)
-
-    for doc in specs_docs:
-        product = doc.metadata.get("product", "Unknown Product")
-        grouped[product].append(doc)
+    for docs in (amazon_docs, youtube_docs, specs_docs):
+        for doc in docs:
+            product = doc.metadata.get("product", "Unknown Product")
+            grouped[product].append(doc)
 
     return grouped
 
@@ -197,8 +199,8 @@ def generate_report(ranked_products, chat: Dict[str, Any]) -> Dict[str, Any]:
 
 def run_rag(chat: Dict[str, Any], k: int = 10) -> Dict[str, Any]:
     query = build_search_query(chat)
-    youtube_docs, specs_docs = retrieve_products(query, k=k)
-    grouped = group_by_product(youtube_docs, specs_docs)
+    amazon_docs, youtube_docs, specs_docs = retrieve_products(query, k=k)
+    grouped = group_by_product(amazon_docs, youtube_docs, specs_docs)
     profiles = build_product_profiles(grouped)
     ranked = rank_products(profiles, chat.get("constraints", {}))
     if not ranked:
@@ -326,12 +328,20 @@ def _get_embedding():
         _embedding = HuggingFaceEmbeddings(model_name="intfloat/e5-base-v2")
     return _embedding
 
+def _get_amazon_db():
+    global _amazon_db
+    if _amazon_db is None:
+        _amazon_db = Chroma(
+            collection_name="feature_rag_amazon",
+            embedding_function=_get_embedding(),
+            persist_directory=str(PROJECT_ROOT / "chroma_db"),
+        )
+    return _amazon_db
+
 
 def _get_youtube_db():
     global _youtube_db
     if _youtube_db is None:
-        from langchain_community.vectorstores import Chroma
-
         _youtube_db = Chroma(
             collection_name="feature_rag_youtube",
             embedding_function=_get_embedding(),
@@ -343,8 +353,6 @@ def _get_youtube_db():
 def _get_specs_db():
     global _specs_db
     if _specs_db is None:
-        from langchain_community.vectorstores import Chroma
-
         _specs_db = Chroma(
             collection_name="rag_product_specifications",
             embedding_function=_get_embedding(),
@@ -356,8 +364,6 @@ def _get_specs_db():
 def _get_llm():
     global _llm
     if _llm is None:
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
         api_key = os.getenv("API-KEY")
         _llm = ChatGoogleGenerativeAI(
             model="gemini-flash-latest",

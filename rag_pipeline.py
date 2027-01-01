@@ -327,8 +327,9 @@ def run_rag(idea_json):
     return report
 
 #Driver Code
-#query= "Develop a low-cost smartphone featuring a sustainable 36-hour battery life achieved via an attachable solar panel."
-with open("chats/user_b60a0686_9d8c060cdc474ba491405ca464f045bc.json") as f:
-    idea_json = json.load(f)
-report=run_rag(idea_json)
-print(report)
+if __name__ == "__main__":
+    #query= "Develop a low-cost smartphone featuring a sustainable 36-hour battery life achieved via an attachable solar panel."
+    with open("chats/user_b60a0686_9d8c060cdc474ba491405ca464f045bc.json") as f:
+        idea_json = json.load(f)
+    report=run_rag(idea_json)
+    print(report)
