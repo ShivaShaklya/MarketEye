@@ -6,7 +6,6 @@
 *.txt
 *.env
 *.bin
-*.pdf
 .env
 .env.local
 .env.*.local
