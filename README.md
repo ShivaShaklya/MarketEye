@@ -5,13 +5,13 @@ MarketEye is an AI-powered market research assistant for validating product idea
 ## Features
 ### User-oriented Features
 - Interactive product-idea chat in a Flask web interface
-- Structured generated Market report including target customer persona, competitor analysis, market gaps analysis and product feasibility analysis
+- A Comprehensive Market Report including target customer personas, competitor analysis, market gaps analysis and product feasibility analysis
 
 ### System Features
 - Idea preprocessing and ideation-stage classification
 - User confirmation and correction of the extracted idea
 - Guided collection of budget, location, segment, usage, distribution, and feature constraints
-- Customer persona and market overview generation with Google Gemini
+- Customer persona and market overview generation
 - Persistent local chat sessions and conversation history
 - RAG components for Amazon reviews, YouTube reviews, and product specifications
 
@@ -25,7 +25,7 @@ The architecture separates the conversation and idea-understanding workflow from
 2. **Pipeline Controller:** Creates chat sessions, routes conversation state, and saves project data.
 3. **Ideation Agent:** Cleans and preprocesses the query, extracts the idea structure, collects constraints, and asks for confirmation or clarification.
 4. **Market Research Agent:** Retrieves similar products and analyzes competitor strengths, weaknesses, market gaps, and customer pain points.
-5. **Data Layer:** Stores chat JSON locally and review/specification data in Chroma vector databases.
+5. **Data Layer:** Stores chat data locally and customer reviews and product specifications data in Chroma vector databases.
 6. **Report Generation:** Combines idea, persona, market overview, and competitor findings into a structured report.
 
 ## Technology Stack
@@ -62,28 +62,12 @@ MarketEye/
 ├── Rag_validation/                # RAG evaluation and visualization scripts
 └── requirements.txt
 ```
-## Running the Application
-```bash
-python app.py
-```
-
-Open <http://127.0.0.1:5000> in a browser.
-
+### Running the Application
 Start by describing a product idea, for example:
 
 > I am building a low-cost smartphone with a 36-hour battery life and solar charging for rural markets.
 
-MarketEye will extract the idea, specifications and requirements, confirm its internal model of the user idea, collect missing constraints, and generate a structured market research report.
-
-## Data and Storage
-
-- Active and completed chats are stored as JSON files in `chats/`.
-- RAG indexes are expected under `chroma_db/`.
-- Processed Amazon and YouTube reviews are stored under `Review_collection/data/`.
-- Product specifications are stored under `Review_collection/data/product_specifications/`.
-- RAG reports can be saved by `rag_pipeline.py` in `reports/`.
-
-The chat directory is ignored by Git. This is to ensure no chat data containing user inputs is committed.
+MarketEye will extract the idea requirements and specifications, develop and confirm its internal model of the idea, collect missing constraints, and generate a structured market research report.
 
 ## RAG and Data Collection
 
@@ -95,4 +79,16 @@ The collection scripts process product reviews and specifications into structure
 - Embedding generation for ChromaDB
 - Retrieval and ranked product analysis
 
-The pipeline retrieves laptop and smartphone products, ranks profiles, and generates analytical JSON reports.
+The pipeline retrieves laptop and smartphone products, ranks profiles, and generates comprehensive analytical reports.
+
+## Feature-Oriented RAG Vector Store
+The RAG pipeline uses a ChromaDB vector store to find product evidence relevant to an idea’s features. It indexes feature-level review summaries separately from product specifications:
+| Collection | Indexed content |
+| --- | --- |
+| `feature_rag_amazon` | Amazon review summaries, one document per product feature |
+| `feature_rag_youtube` | YouTube review summaries, one document per product feature |
+| `rag_product_specifications` | Product specifications, summarized as product-level documents |
+
+- Review summaries include feature sentiment, mention counts, score, and example evidence; product and category are retained as metadata. Indexing and query embeddings use `intfloat/e5-base-v2` huggingface embeddings model.
+- At query time, `rag_pipeline.py` searches each collection for up to 15 category-matched results (falling back to unfiltered search), then groups the evidence by product. It ranks products against requested features, weighting Amazon reviews **0.40**, YouTube reviews **0.35**, and specifications **0.25**. The LLM uses the top results to generate a structured market report.
+- Collection scripts in `Review_collection/` prepare the data and embeddings.
