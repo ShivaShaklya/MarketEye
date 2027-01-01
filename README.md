@@ -1,11 +1,13 @@
 # MarketEye
 
-MarketEye is an AI-powered market research assistant for validating product ideas. It guides users through idea clarification and constraint collection, then produces a structured customer persona and market overview from the conversation.
+MarketEye is an AI-powered guided ideation and market research assistant. It is aimed at assisting early-stage entrepreneurs and independent inventors in exploring, defining and validating their product ideas rapidly and effectively. 
+
+It guides users through idea clarification, constraint collection, and produces a comprehensive market research report with data-backed in-depth competitor analysis, market gaps, product feasibility analysis and much more.
 
 ## Features
 ### User-oriented Features
-- Interactive product-idea chat in a Flask web interface
-- A Comprehensive Market Report including target customer personas, competitor analysis, market gaps analysis and product feasibility analysis
+- An interactive user and ideation-agent chat interface as a Flask web app.
+- A Comprehensive Market Report including target customer personas, competitor analysis, market gaps analysis and product feasibility analysis etc.
 
 ### System Features
 - Idea preprocessing and ideation-stage classification
