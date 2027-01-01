@@ -3,55 +3,21 @@
 MarketEye is an AI-powered market research assistant for validating product ideas. It guides users through idea clarification and constraint collection, then produces a structured customer persona and market overview from the conversation.
 
 ## Features
-
+### User-oriented Features
 - Interactive product-idea chat in a Flask web interface
+- Structured generated Market report including target customer persona, competitor analysis, market gaps analysis and product feasibility analysis
+
+### System Features
 - Idea preprocessing and ideation-stage classification
 - User confirmation and correction of the extracted idea
 - Guided collection of budget, location, segment, usage, distribution, and feature constraints
 - Customer persona and market overview generation with Google Gemini
 - Persistent local chat sessions and conversation history
 - RAG components for Amazon reviews, YouTube reviews, and product specifications
-- Optional market report generation for competitor analysis and market gaps
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    User[User] --> UI[Web UI]
-    UI -->|User query| Controller[Pipeline Controller]
-    Controller -->|Save project| ChatDB[(User Project / Chat Database)]
-    ChatDB -->|Retrieve existing project| Controller
-
-    Controller --> Preprocess[Query Preprocessing]
-    Preprocess --> Ideation[Ideation Agent]
-
-    subgraph IdeationAgent[Ideation Agent]
-        Ideation --> Stage[Ideation Stage Detection]
-        Stage --> Understanding[Idea Understanding]
-        Understanding -->|Confirm / Edit| Understanding
-        Understanding --> Constraint[Constraint Analysis]
-        Constraint --> Questions[Idea Analysis and Question Generation]
-    end
-
-    Constraint --> Similar[Similar Product Retrieval]
-    Constraint --> Overview[Market Overview and<br/>Customer Persona Generation]
-
-    subgraph MarketResearch[Market Research Agent]
-        Similar --> Gap[Market Gap and Customer<br/>Pain Point Extraction]
-        Similar --> Competitors[Detailed Competitor Analysis]
-        Gap --> External[External Agentic Input]
-        Competitors --> External
-    end
-
-    External --> Report[Report Generation]
-    Overview --> Report
-    Report --> User
-
-    Collection[Data Collection and Scraping] --> Processing[Data Processing]
-    Processing --> Reviews[(Product Reviews Database)]
-    Reviews --> Similar
-    Reviews --> Overview
-```
+<img width="2479" height="1559" alt="Report" src="https://github.com/user-attachments/assets/f2de4837-68ea-46b0-bc9d-441a3916ffeb" />
 
 The architecture separates the conversation and idea-understanding workflow from market research and report generation:
 
@@ -96,45 +62,7 @@ MarketEye/
 ├── Rag_validation/                # RAG evaluation and visualization scripts
 └── requirements.txt
 ```
-
-## Prerequisites
-
-- Python 3.10 or newer
-- A Google Gemini API key
-- Optional: approximately 1-2 GB of free disk space for Python packages and embedding models
-
-## Installation
-
-```bash
-git clone <repository-url>
-cd MarketEye
-
-python -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
-```
-
-On Windows PowerShell, activate the virtual environment with:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-## Configuration
-
-Create a `.env` file in the project root:
-
-```env
-API-KEY=your_google_gemini_api_key
-```
-
-The application reads this value in `Backend/gemini_client_setup.py` and `rag_pipeline.py`.
-
 ## Running the Application
-
 ```bash
 python app.py
 ```
@@ -145,24 +73,7 @@ Start by describing a product idea, for example:
 
 > I am building a low-cost smartphone with a 36-hour battery life and solar charging for rural markets.
 
-MarketEye will extract the idea, ask for confirmation, collect missing constraints, and generate a market persona and overview.
-
-## API Endpoints
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | Serves the web chat interface |
-| `POST` | `/api/chat/start` | Starts a chat with an initial product idea |
-| `POST` | `/api/chat/message` | Sends a follow-up message in an active chat |
-| `POST` | `/api/chat/reset` | Resets the client-facing chat state |
-
-Example start request:
-
-```bash
-curl -X POST http://127.0.0.1:5000/api/chat/start \
-  -H "Content-Type: application/json" \
-  -d '{"message":"A low-cost rugged smartphone with solar charging for rural markets"}'
-```
+MarketEye will extract the idea, specifications and requirements, confirm its internal model of the user idea, collect missing constraints, and generate a structured market research report.
 
 ## Data and Storage
 
@@ -172,7 +83,7 @@ curl -X POST http://127.0.0.1:5000/api/chat/start \
 - Product specifications are stored under `Review_collection/data/product_specifications/`.
 - RAG reports can be saved by `rag_pipeline.py` in `reports/`.
 
-The chat directory is ignored by Git. Do not commit API keys or chat data containing user inputs.
+The chat directory is ignored by Git. This is to ensure no chat data containing user inputs is committed.
 
 ## RAG and Data Collection
 
@@ -184,11 +95,4 @@ The collection scripts process product reviews and specifications into structure
 - Embedding generation for ChromaDB
 - Retrieval and ranked product analysis
 
-Before running the RAG pipeline, verify that the Chroma collections and the local chat JSON used by `rag_pipeline.py` exist. The pipeline retrieves laptop and smartphone products, ranks profiles, and uses Gemini to generate an analytical JSON report.
-
-## Development Notes
-
-- Flask debug mode is enabled when `app.py` is run directly.
-- Chat state is maintained locally rather than in an external database.
-- The root RAG module contains a top-level driver and is currently intended for script execution.
-- The main web flow currently generates customer persona and market overview sections through `Backend/report.py`.
+The pipeline retrieves laptop and smartphone products, ranks profiles, and generates analytical JSON reports.
